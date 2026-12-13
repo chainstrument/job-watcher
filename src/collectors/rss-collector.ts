@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import Parser from 'rss-parser'
 import type { Source } from '@/generated/prisma/client'
 import type { Collector, NormalizedJob } from './types'
+import { extractStack } from '@/lib/extract-stack'
 
 const parser = new Parser({
   customFields: {
@@ -11,18 +12,6 @@ const parser = new Parser({
 
 function stableId(url: string): string {
   return crypto.createHash('sha1').update(url).digest('hex')
-}
-
-function extractStack(text: string): string[] {
-  const known = [
-    'React', 'Vue', 'Angular', 'Next.js', 'Nuxt', 'TypeScript', 'JavaScript',
-    'Node.js', 'Python', 'Django', 'FastAPI', 'Go', 'Rust', 'PHP', 'Laravel',
-    'Ruby', 'Rails', 'Java', 'Spring', 'Kotlin', 'Swift', 'Docker', 'Kubernetes',
-    'AWS', 'GCP', 'Azure', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'GraphQL',
-    'REST', 'Tailwind', 'Svelte', 'Remix', 'Astro',
-  ]
-  const lower = text.toLowerCase()
-  return known.filter((tech) => lower.includes(tech.toLowerCase()))
 }
 
 export class RSSCollector implements Collector {

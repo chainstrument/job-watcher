@@ -2,12 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import type { SourceType } from '@/generated/prisma/client'
 
 export function SourceForm() {
   const router = useRouter()
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
-  const [type, setType] = useState<'RSS' | 'API_JSON'>('RSS')
+  const [type, setType] = useState<SourceType>('RSS')
   const [saving, setSaving] = useState(false)
 
   async function submit(e: React.FormEvent) {
@@ -32,15 +33,17 @@ export function SourceForm() {
         <div>
           <label className="text-xs font-medium text-gray-600">Nom *</label>
           <input value={name} onChange={(e) => setName(e.target.value)} required
-            placeholder="ex: We Work Remotely"
+            placeholder="ex: France Travail — Développeurs"
             className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gray-400" />
         </div>
         <div>
           <label className="text-xs font-medium text-gray-600">Type</label>
-          <select value={type} onChange={(e) => setType(e.target.value as 'RSS' | 'API_JSON')}
+          <select value={type} onChange={(e) => setType(e.target.value as SourceType)}
             className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-gray-400">
             <option value="RSS">RSS</option>
             <option value="API_JSON">API JSON (RemoteOK)</option>
+            <option value="FRANCE_TRAVAIL">API France Travail</option>
+            <option value="ADZUNA">API Adzuna</option>
           </select>
         </div>
         <div className="sm:col-span-2">

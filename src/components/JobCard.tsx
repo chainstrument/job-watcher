@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Job, Source, UserJobStatus } from '@/generated/prisma/client'
 
 type JobWithRelations = Job & {
-  source: Pick<Source, 'name'>
+  source: Pick<Source, 'name' | 'type'>
   userStatus: Pick<UserJobStatus, 'status'> | null
 }
 
@@ -61,7 +61,7 @@ export function JobCard({ job }: { job: JobWithRelations }) {
         </div>
 
         <div className="text-right shrink-0 text-xs text-gray-400 space-y-1">
-          <div>{job.source.name}</div>
+          <div>{job.source.type === 'ADZUNA' ? 'Jobs by Adzuna' : job.source.name}</div>
           <div>{timeAgo(job.createdAt)}</div>
         </div>
       </div>

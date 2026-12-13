@@ -31,6 +31,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/sources" className="text-sm text-gray-500 hover:text-gray-800">
                 Sources
               </Link>
+              <Link href="/companies" className="text-sm text-gray-500 hover:text-gray-800">
+                La Bonne Boîte
+              </Link>
               <Link href="/stats" className="text-sm text-gray-500 hover:text-gray-800">
                 Stats
               </Link>

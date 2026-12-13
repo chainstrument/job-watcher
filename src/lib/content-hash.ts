@@ -1,10 +1,20 @@
 import crypto from 'crypto'
 import type { NormalizedJob } from '@/collectors/types'
 
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim()
+}
+
 export function computeContentHash(job: NormalizedJob): string {
   const normalized = [
-    job.title.toLowerCase().trim().replace(/[^a-z0-9\s]/g, ''),
-    (job.company ?? '').toLowerCase().trim(),
+    normalize(job.title),
+    normalize(job.company ?? ''),
+    normalize(job.location ?? ''),
     job.publishedAt ? job.publishedAt.toISOString().slice(0, 10) : '',
   ].join('|')
 

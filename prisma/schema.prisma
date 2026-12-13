@@ -10,6 +10,8 @@ datasource db {
 enum SourceType {
   RSS
   API_JSON
+  FRANCE_TRAVAIL
+  ADZUNA
 }
 
 enum JobStatus {
@@ -77,4 +79,19 @@ model CollectLog {
   jobsFound Int      @default(0)
   error     String?
   createdAt DateTime @default(now())
+}
+
+model Company {
+  siret           String   @id
+  name            String
+  nafLabel        String?
+  city            String
+  postcode        String
+  department      String
+  headcountMin    Int?
+  headcountMax    Int?
+  hiringPotential Float
+  isHighPotential Boolean  @default(false)
+  romes           String[]
+  createdAt       DateTime @default(now())
 }

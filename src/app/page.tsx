@@ -30,7 +30,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       skip: (page - 1) * limit,
       take: limit,
       include: {
-        source: { select: { name: true } },
+        source: { select: { name: true, type: true } },
         userStatus: { select: { status: true } },
       },
     }),

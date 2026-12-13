@@ -37,6 +37,10 @@ AUTH_SECRET         # Secret NextAuth (générer avec openssl rand -base64 32)
 AUTH_GITHUB_ID      # OAuth App GitHub — Client ID
 AUTH_GITHUB_SECRET  # OAuth App GitHub — Client Secret
 AUTH_URL            # http://localhost:3000 en local (optionnel en prod, Vercel auto-détecte)
+FRANCE_TRAVAIL_CLIENT_ID      # francetravail.io — app abonnée à La Bonne Boîte v2
+FRANCE_TRAVAIL_CLIENT_SECRET  # francetravail.io — secret de cette app
+ADZUNA_APP_ID                 # developer.adzuna.com
+ADZUNA_APP_KEY                # developer.adzuna.com
 ```
 
 ## Conventions de code

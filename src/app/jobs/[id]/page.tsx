@@ -10,7 +10,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const job = await prisma.job.findUnique({
     where: { id },
     include: {
-      source: { select: { name: true } },
+      source: { select: { name: true, type: true } },
       userStatus: true,
     },
   })
@@ -32,7 +32,15 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
       <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-5">
         <div>
-          <p className="text-sm text-gray-500 mb-1">{job.source.name}</p>
+          <p className="text-sm text-gray-500 mb-1">
+            {job.source.type === 'ADZUNA' ? (
+              <a href="https://www.adzuna.fr" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                Jobs by Adzuna
+              </a>
+            ) : (
+              job.source.name
+            )}
+          </p>
           <h2 className="text-xl font-semibold text-gray-900">{job.title}</h2>
 
           <div className="flex flex-wrap gap-3 text-sm text-gray-500 mt-2">
