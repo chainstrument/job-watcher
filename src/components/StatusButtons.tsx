@@ -11,10 +11,10 @@ const labels: Record<JobStatus, string> = {
 }
 
 const styles: Record<JobStatus, string> = {
-  NEW: 'bg-blue-100 text-blue-700',
-  SEEN: 'bg-gray-100 text-gray-600',
-  SAVED: 'bg-green-100 text-green-700',
-  IGNORED: 'bg-red-100 text-red-600',
+  NEW: 'bg-sky-400/15 text-sky-300',
+  SEEN: 'bg-raised text-muted',
+  SAVED: 'bg-emerald-400/15 text-emerald-300',
+  IGNORED: 'bg-red-400/15 text-red-300',
 }
 
 export function StatusButtons({ jobId, initial }: { jobId: string; initial: JobStatus }) {
@@ -35,7 +35,7 @@ export function StatusButtons({ jobId, initial }: { jobId: string; initial: JobS
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-sm text-gray-500">Statut :</span>
+      <span className="text-sm text-muted">Statut :</span>
       {(['SEEN', 'SAVED', 'IGNORED'] as JobStatus[]).map((s) => (
         <button
           key={s}
@@ -44,7 +44,7 @@ export function StatusButtons({ jobId, initial }: { jobId: string; initial: JobS
           className={`text-sm px-3 py-1 rounded-full font-medium transition-all border ${
             status === s
               ? `${styles[s]} border-transparent`
-              : 'border-gray-200 text-gray-500 hover:border-gray-400 bg-white'
+              : 'border-line text-muted hover:border-line-strong bg-panel'
           } disabled:opacity-50`}
         >
           {labels[s]}

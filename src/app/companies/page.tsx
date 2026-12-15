@@ -1,228 +1,179 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { IT_ROMES, syncCompanies } from '@/lib/la-bonne-boite'
+import { companyHref, normalizeCompanyName } from '@/lib/company'
+import { daysAgo, timeAgo } from '@/lib/time-ago'
 import type { Prisma } from '@/generated/prisma/client'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
 
-const DEPARTMENTS: Record<string, string> = {
-  '75': 'Paris',
-  '77': 'Seine-et-Marne',
-  '78': 'Yvelines',
-  '91': 'Essonne',
-  '92': 'Hauts-de-Seine',
-  '93': 'Seine-Saint-Denis',
-  '94': 'Val-de-Marne',
-  '95': "Val-d'Oise",
-}
+const PAGE_SIZE = 30
+const RECENT_DAYS = 30
 
-const PAGE_SIZE = 50
+type SearchParams = Promise<{ q?: string; sort?: string; page?: string }>
 
-type SearchParams = Promise<{
-  q?: string
-  dep?: string
-  rome?: string
-  page?: string
-  synced?: string
-  error?: string
-}>
+const SORTS = {
+  recent: { label: 'Offre la plus récente', orderBy: { _max: { publishedAt: 'desc' } } },
+  count: { label: "Nombre d'offres", orderBy: { _count: { company: 'desc' } } },
+  name: { label: 'Nom', orderBy: { company: 'asc' } },
+} satisfies Record<string, { label: string; orderBy: Prisma.JobOrderByWithAggregationInput }>
 
-function formatHeadcount(min: number | null, max: number | null): string {
-  if (!min && !max) return '—'
-  if (min && max) return `${min}–${max}`
-  return String(min ?? max)
-}
+type SortKey = keyof typeof SORTS
 
 function buildHref(params: Record<string, string | undefined>): string {
   const qs = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]))
-  )
-  const s = qs.toString()
-  return s ? `/companies?${s}` : '/companies'
+  ).toString()
+  return qs ? `/companies?${qs}` : '/companies'
 }
 
 export default async function CompaniesPage({ searchParams }: { searchParams: SearchParams }) {
-  const { q, dep, rome, page: pageParam, synced, error } = await searchParams
-  const page = Math.max(1, Number(pageParam ?? 1))
+  const params = await searchParams
+  const q = params.q?.trim()
+  const sort: SortKey = params.sort && params.sort in SORTS ? (params.sort as SortKey) : 'recent'
+  const page = Math.max(1, Number(params.page ?? 1))
 
-  const where: Prisma.CompanyWhereInput = {
-    ...(q && { name: { contains: q, mode: 'insensitive' } }),
-    ...(dep && { department: dep }),
-    ...(rome && { romes: { has: rome } }),
+  const where: Prisma.JobWhereInput = {
+    company: q ? { contains: q, mode: 'insensitive' } : { not: null },
   }
 
-  const [companies, total, lastSync] = await Promise.all([
-    prisma.company.findMany({
+  const [groups, allGroups, lbbCompanies] = await Promise.all([
+    prisma.job.groupBy({
+      by: ['company'],
       where,
-      orderBy: { hiringPotential: 'desc' },
+      _count: { company: true },
+      _max: { publishedAt: true },
+      orderBy: SORTS[sort].orderBy,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-    prisma.company.count({ where }),
-    prisma.company.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.job.groupBy({ by: ['company'], where }),
+    prisma.company.findMany({ select: { name: true, hiringPotential: true } }),
   ])
+  const total = allGroups.length
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  async function refresh() {
-    'use server'
-    let target: string
-    try {
-      const count = await syncCompanies()
-      target = buildHref({ synced: String(count) })
-    } catch (err) {
-      target = buildHref({ error: err instanceof Error ? err.message : String(err) })
-    }
-    redirect(target)
+  const names = groups.map((g) => g.company!)
+  const since = daysAgo(RECENT_DAYS)
+  const [recentCounts, locations] = await Promise.all([
+    prisma.job.groupBy({
+      by: ['company'],
+      where: { company: { in: names }, publishedAt: { gte: since } },
+      _count: { company: true },
+    }),
+    prisma.job.findMany({
+      where: { company: { in: names }, location: { not: null } },
+      select: { company: true, location: true },
+      distinct: ['company', 'location'],
+    }),
+  ])
+  const recentByName = new Map(recentCounts.map((r) => [r.company!, r._count.company]))
+  const locationsByName = new Map<string, string[]>()
+  for (const l of locations) {
+    const list = locationsByName.get(l.company!) ?? []
+    list.push(l.location!)
+    locationsByName.set(l.company!, list)
   }
+  const lbbByName = new Map(lbbCompanies.map((c) => [normalizeCompanyName(c.name), c.hiringPotential]))
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold">La Bonne Boîte</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Entreprises d&apos;Île-de-France susceptibles de recruter sur des métiers IT, selon France Travail.
-            Idéal pour des candidatures spontanées.
-          </p>
-          <p className="text-xs text-gray-400 mt-1">
-            {lastSync
-              ? `Dernière actualisation : ${lastSync.createdAt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}`
-              : 'Jamais actualisé'}
-          </p>
-        </div>
-        <form action={refresh}>
-          <button
-            type="submit"
-            className="bg-gray-900 text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Actualiser
-          </button>
-        </form>
+      <div>
+        <h1 className="text-xl font-semibold">Entreprises</h1>
+        <p className="text-sm text-muted mt-1">
+          Les entreprises qui recrutent ou ont recruté, avec leurs offres actuelles et passées.
+        </p>
       </div>
 
-      {synced && (
-        <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2">
-          {synced} entreprises récupérées.
-        </p>
-      )}
-      {error && (
-        <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
-          Erreur : {error}
-        </p>
-      )}
-
-      <form className="flex flex-wrap gap-3" action="/companies">
+      <form className="flex flex-wrap gap-2" action="/companies">
         <input
           name="q"
+          type="search"
           defaultValue={q}
           placeholder="Rechercher une entreprise…"
-          className="flex-1 min-w-48 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-gray-400"
+          className="flex-1 min-w-60 bg-panel border border-line rounded-md px-3 py-2 text-sm placeholder:text-subtle focus:outline-none focus:border-accent"
         />
         <select
-          name="dep"
-          defaultValue={dep ?? ''}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-gray-400"
+          name="sort"
+          defaultValue={sort}
+          className="bg-panel border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:border-accent"
         >
-          <option value="">Tous les départements</option>
-          {Object.entries(DEPARTMENTS).map(([code, label]) => (
-            <option key={code} value={code}>
-              {code} — {label}
+          {Object.entries(SORTS).map(([key, s]) => (
+            <option key={key} value={key}>
+              Tri : {s.label}
             </option>
           ))}
         </select>
-        <select
-          name="rome"
-          defaultValue={rome ?? ''}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-gray-400"
-        >
-          <option value="">Tous les métiers IT</option>
-          {Object.entries(IT_ROMES).map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          className="border border-gray-200 bg-white text-sm px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer"
-        >
-          Filtrer
+        <button type="submit" className="border border-line text-sm px-4 py-2 rounded-md text-muted hover:text-fg hover:border-line-strong cursor-pointer">
+          Rechercher
         </button>
       </form>
 
-      <p className="text-sm text-gray-500">{total} entreprises</p>
+      <p className="text-sm text-muted">
+        {total} entreprise{total > 1 ? 's' : ''}
+      </p>
 
-      {companies.length > 0 ? (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-gray-500 border-b border-gray-200">
-              <tr>
-                <th className="px-4 py-2 font-medium">Entreprise</th>
-                <th className="px-4 py-2 font-medium">Ville</th>
-                <th className="px-4 py-2 font-medium">Effectif</th>
-                <th className="px-4 py-2 font-medium">Métiers IT</th>
-                <th className="px-4 py-2 font-medium text-right">Potentiel</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {companies.map((c) => (
-                <tr key={c.siret} className="hover:bg-gray-50">
-                  <td className="px-4 py-2">
-                    <a
-                      href={`https://annuaire-entreprises.data.gouv.fr/etablissement/${c.siret}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-gray-900 hover:underline"
-                    >
-                      {c.name}
-                    </a>
-                    {c.nafLabel && <div className="text-xs text-gray-400">{c.nafLabel}</div>}
-                  </td>
-                  <td className="px-4 py-2 text-gray-600 whitespace-nowrap">
-                    {c.city} <span className="text-gray-400">({c.postcode})</span>
-                  </td>
-                  <td className="px-4 py-2 text-gray-600 whitespace-nowrap">
-                    {formatHeadcount(c.headcountMin, c.headcountMax)}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex flex-wrap gap-1">
-                      {c.romes.map((r) => (
-                        <span key={r} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
-                          {IT_ROMES[r] ?? r}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-right whitespace-nowrap">
-                    <span className={c.isHighPotential ? 'font-semibold text-green-700' : 'text-gray-600'}>
-                      {c.hiringPotential.toFixed(0)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {groups.length === 0 ? (
+        <p className="text-center py-16 text-muted">Aucune entreprise ne correspond.</p>
       ) : (
-        <p className="text-sm text-gray-500">
-          Aucune entreprise. Clique sur « Actualiser » pour interroger La Bonne Boîte.
-        </p>
+        <div className="bg-panel border border-line rounded-lg divide-y divide-line">
+          {groups.map((g) => {
+            const name = g.company!
+            const recent = recentByName.get(name) ?? 0
+            const total = g._count.company
+            const locs = locationsByName.get(name) ?? []
+            const potential = lbbByName.get(normalizeCompanyName(name))
+            return (
+              <Link
+                key={name}
+                href={companyHref(name)}
+                className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-raised/50 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-fg truncate">{name}</span>
+                    {potential !== undefined && (
+                      <span className="shrink-0 text-[11px] bg-emerald-400/15 text-emerald-300 px-1.5 py-0.5 rounded" title="Présente dans La Bonne Boîte">
+                        La Bonne Boîte · {potential.toFixed(0)}
+                      </span>
+                    )}
+                  </div>
+                  {locs.length > 0 && (
+                    <div className="text-xs text-subtle truncate mt-0.5">
+                      {locs.slice(0, 3).join(' · ')}
+                      {locs.length > 3 && ` · +${locs.length - 3}`}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-6 shrink-0 text-sm">
+                  <div className="text-right">
+                    <div className="tabular-nums">
+                      <span className={recent > 0 ? 'text-fg font-medium' : 'text-subtle'}>{recent}</span>
+                      <span className="text-subtle"> / {total}</span>
+                    </div>
+                    <div className="text-[11px] text-subtle">récentes / total</div>
+                  </div>
+                  <div className="w-24 text-right text-xs text-muted">
+                    {g._max.publishedAt ? timeAgo(g._max.publishedAt) : '—'}
+                  </div>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
       )}
 
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-4 text-sm">
           {page > 1 && (
-            <Link href={buildHref({ q, dep, rome, page: String(page - 1) })} className="text-gray-600 hover:text-gray-900">
+            <Link href={buildHref({ q, sort: params.sort, page: String(page - 1) })} className="text-muted hover:text-fg">
               ← Précédent
             </Link>
           )}
-          <span className="text-gray-500">
+          <span className="text-subtle tabular-nums">
             Page {page} / {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={buildHref({ q, dep, rome, page: String(page + 1) })} className="text-gray-600 hover:text-gray-900">
+            <Link href={buildHref({ q, sort: params.sort, page: String(page + 1) })} className="text-muted hover:text-fg">
               Suivant →
             </Link>
           )}

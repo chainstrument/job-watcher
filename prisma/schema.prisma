@@ -93,5 +93,6 @@ model Company {
   hiringPotential Float
   isHighPotential Boolean  @default(false)
   romes           String[]
+  markedAt        DateTime?
   createdAt       DateTime @default(now())
 }

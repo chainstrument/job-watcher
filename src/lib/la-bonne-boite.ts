@@ -97,6 +97,9 @@ export async function syncCompanies(): Promise<number> {
     romes: [...c.romes],
   }))
 
-  await prisma.$transaction([prisma.company.deleteMany(), prisma.company.createMany({ data })])
+  await prisma.$transaction([
+    prisma.company.deleteMany({ where: { markedAt: null } }),
+    prisma.company.createMany({ data, skipDuplicates: true }),
+  ])
   return data.length
 }

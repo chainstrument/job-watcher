@@ -18,16 +18,16 @@ export function NoteEditor({ jobId, initial }: { jobId: string; initial: string 
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-gray-700">Note personnelle</label>
+      <label className="text-sm font-medium text-fg/90">Note personnelle</label>
       <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}
         onBlur={save}
         rows={3}
         placeholder="Ajouter une note..."
-        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:border-gray-400"
+        className="w-full text-sm bg-canvas border border-line rounded-lg px-3 py-2 resize-none focus:outline-none focus:border-accent"
       />
-      {saved && <p className="text-xs text-green-600">Sauvegardée</p>}
+      {saved && <p className="text-xs text-emerald-300">Sauvegardée</p>}
     </div>
   )
 }

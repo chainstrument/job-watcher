@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 
 export async function DashboardStats() {
@@ -9,18 +10,21 @@ export async function DashboardStats() {
   ])
 
   return (
-    <div className="flex items-center gap-4">
-      {newCount > 0 && (
-        <span className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded-full">
-          <span className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
-          {newCount} nouvelle{newCount > 1 ? 's' : ''}
+    <div className="space-y-1.5 text-xs">
+      <Link href="/?status=todo" className="flex items-center justify-between text-muted hover:text-fg">
+        <span className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 bg-sky-400 rounded-full" />
+          Nouvelles
         </span>
-      )}
-      {savedCount > 0 && (
-        <span className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 text-xs font-medium px-2.5 py-1 rounded-full">
-          ★ {savedCount} sauvegardée{savedCount > 1 ? 's' : ''}
+        <span className="tabular-nums">{newCount}</span>
+      </Link>
+      <Link href="/?status=saved" className="flex items-center justify-between text-muted hover:text-fg">
+        <span className="flex items-center gap-2">
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
+          Sauvegardées
         </span>
-      )}
+        <span className="tabular-nums">{savedCount}</span>
+      </Link>
     </div>
   )
 }

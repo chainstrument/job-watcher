@@ -46,27 +46,27 @@ export default async function StatsPage() {
       {/* Counters */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {stats.map(({ label, value }) => (
-          <div key={label} className="bg-white border border-gray-200 rounded-lg px-4 py-3 text-center">
-            <div className="text-2xl font-semibold text-gray-900">{value}</div>
-            <div className="text-xs text-gray-500 mt-0.5">{label}</div>
+          <div key={label} className="bg-panel border border-line rounded-lg px-4 py-3 text-center">
+            <div className="text-2xl font-semibold text-fg">{value}</div>
+            <div className="text-xs text-muted mt-0.5">{label}</div>
           </div>
         ))}
       </div>
 
       {/* Par source */}
       <div>
-        <h3 className="text-sm font-medium text-gray-700 mb-3">Offres par source</h3>
+        <h3 className="text-sm font-medium text-fg/90 mb-3">Offres par source</h3>
         <ul className="space-y-2">
           {bySources.map((source) => {
             const pct = total > 0 ? Math.round((source._count.jobs / total) * 100) : 0
             return (
-              <li key={source.id} className="bg-white border border-gray-200 rounded-lg px-4 py-3">
+              <li key={source.id} className="bg-panel border border-line rounded-lg px-4 py-3">
                 <div className="flex justify-between text-sm mb-1.5">
-                  <span className="font-medium text-gray-800">{source.name}</span>
-                  <span className="text-gray-500">{source._count.jobs} ({pct}%)</span>
+                  <span className="font-medium text-fg">{source.name}</span>
+                  <span className="text-muted">{source._count.jobs} ({pct}%)</span>
                 </div>
-                <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-gray-800 rounded-full" style={{ width: `${pct}%` }} />
+                <div className="h-1.5 bg-raised rounded-full overflow-hidden">
+                  <div className="h-full bg-accent rounded-full" style={{ width: `${pct}%` }} />
                 </div>
               </li>
             )
@@ -77,17 +77,17 @@ export default async function StatsPage() {
       {/* Activité 7 jours */}
       {recentActivity.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-gray-700 mb-3">Offres collectées — 7 derniers jours</h3>
-          <div className="bg-white border border-gray-200 rounded-lg px-4 py-4">
+          <h3 className="text-sm font-medium text-fg/90 mb-3">Offres collectées — 7 derniers jours</h3>
+          <div className="bg-panel border border-line rounded-lg px-4 py-4">
             <div className="flex items-end gap-1.5 h-24">
               {recentActivity.map((d) => {
                 const height = Math.round((Number(d.count) / maxDay) * 100)
                 const date = new Date(d.day).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
                 return (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
-                    <span className="text-xs text-gray-400">{Number(d.count)}</span>
-                    <div className="w-full bg-gray-800 rounded-sm" style={{ height: `${height}%` }} />
-                    <span className="text-xs text-gray-400 truncate w-full text-center">{date}</span>
+                    <span className="text-xs text-subtle">{Number(d.count)}</span>
+                    <div className="w-full bg-accent rounded-sm" style={{ height: `${height}%` }} />
+                    <span className="text-xs text-subtle truncate w-full text-center">{date}</span>
                   </div>
                 )
               })}
