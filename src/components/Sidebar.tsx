@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { href: '/la-bonne-boite', label: 'La Bonne Boîte', icon: <Icon d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5" /> },
   { href: '/alerts', label: 'Alertes', icon: <Icon d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /> },
   { href: '/sources', label: 'Sources', icon: <Icon d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 19h.01" /> },
+  { href: '/cv', label: 'CV', icon: <Icon d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5zM14 3v5h5M9 13h6M9 17h6M9 9h2" /> },
   { href: '/stats', label: 'Stats', icon: <Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> },
 ]
 
@@ -31,7 +32,7 @@ export function Sidebar({ stats, footer }: { stats: React.ReactNode; footer: Rea
   const pathname = usePathname()
 
   return (
-    <aside className="md:fixed md:inset-y-0 md:left-0 md:w-60 bg-panel border-b md:border-b-0 md:border-r border-line flex md:flex-col">
+    <aside className="print:hidden md:fixed md:inset-y-0 md:left-0 md:w-60 bg-panel border-b md:border-b-0 md:border-r border-line flex md:flex-col">
       <div className="px-5 py-4 md:py-5 flex items-center gap-2 shrink-0">
         <span className="w-2 h-2 rounded-full bg-accent" />
         <Link href="/" className="font-semibold tracking-tight text-fg">
