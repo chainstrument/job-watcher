@@ -81,7 +81,7 @@ export default async function VersionPage({ params }: { params: Promise<{ id: st
       </div>
 
       <div className="overflow-x-auto print:overflow-visible">
-        <div className="cv-guides w-fit mx-auto print:w-auto">
+        <div className="w-fit mx-auto print:w-auto">
           <CvRender content={content} style={style} />
         </div>
       </div>

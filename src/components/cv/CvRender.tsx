@@ -190,6 +190,39 @@ export function CvRender({ content, style }: Props) {
     )
   }
 
+  if (style.templateId === 'columns') {
+    return (
+      <div className="cv-sheet" style={{ fontFamily }}>
+        <div className="cv-content space-y-5 text-[9.5pt] leading-snug text-neutral-700">
+          <header className="space-y-1 pb-4 border-b-2" style={{ borderColor: accent }}>
+            <h1 className="text-[22pt] font-bold leading-tight text-neutral-900">{fullName || 'Nom Prénom'}</h1>
+            {content.title && <p className="text-[12pt] font-medium" style={{ color: accent }}>{content.title}</p>}
+            <Contact content={content} />
+          </header>
+          <div className="grid grid-cols-[25%_1fr]">
+            <aside className="space-y-5 pr-4 border-r border-neutral-200">
+              <Skills content={content} accent={accent} compact />
+              <SmallList title="Langues" items={languages} accent={accent} />
+              <SmallList title="Certifications" items={certifications} accent={accent} />
+              <SmallList title="Centres d'intérêt" items={interests} accent={accent} />
+            </aside>
+            <main className="space-y-5 pl-5">
+              {content.summary && (
+                <section className="cv-entry">
+                  <Heading accent={accent}>Profil</Heading>
+                  <p className="whitespace-pre-line">{content.summary}</p>
+                </section>
+              )}
+              <Educations content={content} accent={accent} />
+              <Experiences content={content} accent={accent} />
+              <Projects content={content} accent={accent} />
+            </main>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="cv-sheet" style={{ fontFamily }}>
       <div className="cv-content space-y-5 text-[9.5pt] leading-snug text-neutral-700">

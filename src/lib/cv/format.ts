@@ -52,6 +52,7 @@ export type CvStyle = { templateId: string; accentColor: string; fontFamily: str
 export const TEMPLATES = [
   { id: 'classic', label: 'Classique' },
   { id: 'sidebar', label: 'Colonne latérale' },
+  { id: 'columns', label: 'En-tête + colonne étroite' },
 ] as const
 
 export const FONTS = [
