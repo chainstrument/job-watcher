@@ -5,6 +5,8 @@ import { JobCard } from '@/components/JobCard'
 import { normalizeCompanyName } from '@/lib/company'
 import { IT_ROMES } from '@/lib/la-bonne-boite'
 import { daysAgo } from '@/lib/time-ago'
+import { deleteManualCompany } from '@/app/companies/actions'
+import { ConfirmSubmit } from '@/components/cv/ConfirmSubmit'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,9 +27,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ name: 
     prisma.company.findMany(),
   ])
 
-  if (jobs.length === 0) notFound()
-
   const normalized = normalizeCompanyName(name)
+  const manual = await prisma.manualCompany.findUnique({ where: { normalizedName: normalized || name.toLowerCase() } })
+  if (jobs.length === 0 && !manual) notFound()
+
   const establishments = lbbCompanies
     .filter((c) => normalizeCompanyName(c.name) === normalized)
     .sort((a, b) => b.hiringPotential - a.hiringPotential)
@@ -46,7 +49,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ name: 
         <Link href="/companies" className="text-sm text-muted hover:text-fg">
           ← Entreprises
         </Link>
-        <h1 className="text-2xl font-semibold mt-3">{name}</h1>
+        <div className="flex items-center gap-3 mt-3">
+          <h1 className="text-2xl font-semibold">{name}</h1>
+          {manual && <span className="text-xs bg-accent-strong/20 text-accent px-2 py-0.5 rounded">Ajout manuel</span>}
+        </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted mt-2">
           <span>
             <span className="text-fg font-medium">{recent.length}</span> offre{recent.length > 1 ? 's' : ''} récente{recent.length > 1 ? 's' : ''}
@@ -66,6 +72,26 @@ export default async function CompanyPage({ params }: { params: Promise<{ name: 
           </div>
         )}
       </div>
+
+      {manual && (
+        <section className="bg-panel border border-line rounded-lg p-5 space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-sm font-medium">Ajoutée manuellement le {manual.createdAt.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}</h2>
+            <form action={deleteManualCompany.bind(null, manual.id)}>
+              <ConfirmSubmit message={`Retirer l'ajout manuel de « ${manual.name} » ? Les offres collectées ne sont pas touchées.`} className="text-xs text-subtle hover:text-red-300 cursor-pointer">
+                Supprimer l&apos;ajout manuel
+              </ConfirmSubmit>
+            </form>
+          </div>
+          {manual.location && <p className="text-muted">{manual.location}</p>}
+          {manual.website && (
+            <a href={manual.website} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline break-all">
+              {manual.website.replace(/^https?:\/\//, '')}
+            </a>
+          )}
+          {manual.note && <p className="text-fg/90 whitespace-pre-line">{manual.note}</p>}
+        </section>
+      )}
 
       {establishments.length > 0 && (
         <section className="bg-panel border border-line rounded-lg p-5 space-y-3">

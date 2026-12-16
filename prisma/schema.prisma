@@ -282,3 +282,13 @@ model CvAnalysis {
   compatibilityScore Float?
   createdAt          DateTime   @default(now())
 }
+
+model ManualCompany {
+  id             String   @id @default(cuid())
+  name           String
+  normalizedName String   @unique
+  website        String?
+  location       String?
+  note           String?
+  createdAt      DateTime @default(now())
+}

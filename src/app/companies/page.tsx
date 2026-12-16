@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { companyHref, normalizeCompanyName } from '@/lib/company'
 import { daysAgo, timeAgo } from '@/lib/time-ago'
-import type { Prisma } from '@/generated/prisma/client'
+import type { ManualCompany, Prisma } from '@/generated/prisma/client'
+import { AddCompanyForm } from '@/components/AddCompanyForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,11 +12,16 @@ const RECENT_DAYS = 30
 
 type SearchParams = Promise<{ q?: string; sort?: string; page?: string }>
 
+type Row = { name: string; total: number; lastPublishedAt: Date | null; manual: ManualCompany | null }
+
 const SORTS = {
-  recent: { label: 'Offre la plus récente', orderBy: { _max: { publishedAt: 'desc' } } },
-  count: { label: "Nombre d'offres", orderBy: { _count: { company: 'desc' } } },
-  name: { label: 'Nom', orderBy: { company: 'asc' } },
-} satisfies Record<string, { label: string; orderBy: Prisma.JobOrderByWithAggregationInput }>
+  recent: {
+    label: 'Offre la plus récente',
+    compare: (a: Row, b: Row) => (b.lastPublishedAt?.getTime() ?? -Infinity) - (a.lastPublishedAt?.getTime() ?? -Infinity),
+  },
+  count: { label: "Nombre d'offres", compare: (a: Row, b: Row) => b.total - a.total },
+  name: { label: 'Nom', compare: () => 0 },
+} satisfies Record<string, { label: string; compare: (a: Row, b: Row) => number }>
 
 type SortKey = keyof typeof SORTS
 
@@ -36,23 +42,27 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Se
     company: q ? { contains: q, mode: 'insensitive' } : { not: null },
   }
 
-  const [groups, allGroups, lbbCompanies] = await Promise.all([
-    prisma.job.groupBy({
-      by: ['company'],
-      where,
-      _count: { company: true },
-      _max: { publishedAt: true },
-      orderBy: SORTS[sort].orderBy,
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    prisma.job.groupBy({ by: ['company'], where }),
+  const [allGroups, lbbCompanies, manualCompanies] = await Promise.all([
+    prisma.job.groupBy({ by: ['company'], where, _count: { company: true }, _max: { publishedAt: true } }),
     prisma.company.findMany({ select: { name: true, hiringPotential: true } }),
+    prisma.manualCompany.findMany(q ? { where: { name: { contains: q, mode: 'insensitive' } } } : undefined),
   ])
-  const total = allGroups.length
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const names = groups.map((g) => g.company!)
+  const manualByName = new Map(manualCompanies.map((m) => [m.normalizedName, m]))
+  const rows: Row[] = allGroups.map((g) => {
+    const key = normalizeCompanyName(g.company!)
+    const manual = manualByName.get(key) ?? null
+    manualByName.delete(key)
+    return { name: g.company!, total: g._count.company, lastPublishedAt: g._max.publishedAt, manual }
+  })
+  for (const manual of manualByName.values()) rows.push({ name: manual.name, total: 0, lastPublishedAt: null, manual })
+  rows.sort((a, b) => SORTS[sort].compare(a, b) || a.name.localeCompare(b.name, 'fr'))
+
+  const total = rows.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const groups = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  const names = groups.filter((g) => g.total > 0).map((g) => g.name)
   const since = daysAgo(RECENT_DAYS)
   const [recentCounts, locations] = await Promise.all([
     prisma.job.groupBy({
@@ -83,6 +93,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Se
           Les entreprises qui recrutent ou ont recruté, avec leurs offres actuelles et passées.
         </p>
       </div>
+      <AddCompanyForm />
 
       <form className="flex flex-wrap gap-2" action="/companies">
         <input
@@ -117,10 +128,10 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Se
       ) : (
         <div className="bg-panel border border-line rounded-lg divide-y divide-line">
           {groups.map((g) => {
-            const name = g.company!
+            const name = g.name
             const recent = recentByName.get(name) ?? 0
-            const total = g._count.company
-            const locs = locationsByName.get(name) ?? []
+            const total = g.total
+            const locs = locationsByName.get(name) ?? (g.manual?.location ? [g.manual.location] : [])
             const potential = lbbByName.get(normalizeCompanyName(name))
             return (
               <Link
@@ -131,6 +142,11 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Se
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-fg truncate">{name}</span>
+                    {g.manual && (
+                      <span className="shrink-0 text-[11px] bg-accent-strong/20 text-accent px-1.5 py-0.5 rounded" title="Ajoutée manuellement">
+                        Ajout manuel
+                      </span>
+                    )}
                     {potential !== undefined && (
                       <span className="shrink-0 text-[11px] bg-emerald-400/15 text-emerald-300 px-1.5 py-0.5 rounded" title="Présente dans La Bonne Boîte">
                         La Bonne Boîte · {potential.toFixed(0)}
@@ -153,7 +169,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Se
                     <div className="text-[11px] text-subtle">récentes / total</div>
                   </div>
                   <div className="w-24 text-right text-xs text-muted">
-                    {g._max.publishedAt ? timeAgo(g._max.publishedAt) : '—'}
+                    {g.lastPublishedAt ? timeAgo(g.lastPublishedAt) : '—'}
                   </div>
                 </div>
               </Link>
