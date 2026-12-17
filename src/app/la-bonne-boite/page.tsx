@@ -26,6 +26,7 @@ const BASE_PATH = '/la-bonne-boite'
 type SearchParams = Promise<{
   view?: string
   q?: string
+  desc?: string
   dep?: string
   rome?: string
   page?: string
@@ -51,13 +52,14 @@ const inputClass =
   'bg-panel border border-line rounded-md px-3 py-2 text-sm placeholder:text-subtle focus:outline-none focus:border-accent'
 
 export default async function LaBonneBoitePage({ searchParams }: { searchParams: SearchParams }) {
-  const { view: viewParam, q, dep, rome, page: pageParam, synced, error } = await searchParams
+  const { view: viewParam, q, desc, dep, rome, page: pageParam, synced, error } = await searchParams
   const view = viewParam === 'marked' ? 'marked' : undefined
   const page = Math.max(1, Number(pageParam ?? 1))
 
   const where: Prisma.CompanyWhereInput = {
     ...(view === 'marked' && { markedAt: { not: null } }),
     ...(q && { name: { contains: q, mode: 'insensitive' } }),
+    ...(desc && { nafLabel: { contains: desc, mode: 'insensitive' } }),
     ...(dep && { department: dep }),
     ...(rome && { romes: { has: rome } }),
   }
@@ -143,7 +145,7 @@ export default async function LaBonneBoitePage({ searchParams }: { searchParams:
         ].map((tab) => (
           <Link
             key={tab.label}
-            href={buildHref({ view: tab.value, q, dep, rome })}
+            href={buildHref({ view: tab.value, q, desc, dep, rome })}
             className={`px-3 py-2 text-sm -mb-px border-b-2 transition-colors ${
               view === tab.value ? 'border-accent text-fg font-medium' : 'border-transparent text-muted hover:text-fg'
             }`}
@@ -156,6 +158,12 @@ export default async function LaBonneBoitePage({ searchParams }: { searchParams:
       <form className="flex flex-wrap gap-2" action={BASE_PATH}>
         {view && <input type="hidden" name="view" value={view} />}
         <input name="q" defaultValue={q} placeholder="Rechercher une entreprise…" className={`flex-1 min-w-48 ${inputClass}`} />
+        <input
+          name="desc"
+          defaultValue={desc}
+          placeholder="Rechercher dans l'activité (ex : logiciel, conseil)…"
+          className={`flex-1 min-w-48 ${inputClass}`}
+        />
         <select name="dep" defaultValue={dep ?? ''} className={inputClass}>
           <option value="">Tous les départements</option>
           {Object.entries(DEPARTMENTS).map(([code, label]) => (
@@ -272,7 +280,7 @@ export default async function LaBonneBoitePage({ searchParams }: { searchParams:
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-4 text-sm">
           {page > 1 && (
-            <Link href={buildHref({ view, q, dep, rome, page: String(page - 1) })} className="text-muted hover:text-fg">
+            <Link href={buildHref({ view, q, desc, dep, rome, page: String(page - 1) })} className="text-muted hover:text-fg">
               ← Précédent
             </Link>
           )}
@@ -280,7 +288,7 @@ export default async function LaBonneBoitePage({ searchParams }: { searchParams:
             Page {page} / {totalPages}
           </span>
           {page < totalPages && (
-            <Link href={buildHref({ view, q, dep, rome, page: String(page + 1) })} className="text-muted hover:text-fg">
+            <Link href={buildHref({ view, q, desc, dep, rome, page: String(page + 1) })} className="text-muted hover:text-fg">
               Suivant →
             </Link>
           )}
