@@ -292,3 +292,26 @@ model ManualCompany {
   note           String?
   createdAt      DateTime @default(now())
 }
+
+enum PartnerCategory {
+  JOB_BOARD
+  PUBLIC
+  OPCO
+  EDUCATION
+  CAREER_SITE
+  ATS
+  MULTIPOSTER
+  OTHER
+}
+
+model Partner {
+  id             String          @id @default(cuid())
+  name           String
+  normalizedName String          @unique
+  website        String?
+  category       PartnerCategory @default(OTHER)
+  lbaSource      Boolean         @default(false)
+  lbaRepublisher Boolean         @default(false)
+  note           String?
+  createdAt      DateTime        @default(now())
+}
