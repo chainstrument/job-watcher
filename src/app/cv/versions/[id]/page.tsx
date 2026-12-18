@@ -9,17 +9,28 @@ import { LayoutChecks } from '@/components/cv/LayoutChecks'
 import { ConfirmSubmit } from '@/components/cv/ConfirmSubmit'
 import { inputClass, ghostButtonClass } from '@/components/cv/fields'
 import { deleteVersion, duplicateVersion, markVersionExported, updateVersion } from '@/app/cv/actions'
-import { CREATION_METHODS, VERSION_STATUSES, formatDate, type CvContent } from '@/lib/cv/format'
+import { CREATION_METHODS, VERSION_STATUSES, formatDate } from '@/lib/cv/format'
 import { checkLayout } from '@/lib/cv/checks'
+import { ProfileForm } from '@/components/cv/ProfileForm'
+import { SectionEditor } from '@/components/cv/SectionEditor'
+import { SECTIONS, type SectionKind } from '@/lib/cv/sections'
+import { CONTENT_KEYS, contentItems, readContent } from '@/lib/cv/version-content'
 
 export const dynamic = 'force-dynamic'
 
-export default async function VersionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function VersionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ mode?: string }>
+}) {
   const { id } = await params
+  const editing = (await searchParams).mode === 'edit'
   const version = await prisma.cvVersion.findUnique({ where: { id }, include: { job: { select: { id: true, title: true, company: true } } } })
   if (!version) notFound()
 
-  const content = version.contentSnapshot as unknown as CvContent
+  const content = readContent(version.contentSnapshot)
   const style = { templateId: version.templateId, accentColor: version.accentColor, fontFamily: version.fontFamily }
   const update = updateVersion.bind(null, version.id)
 
@@ -43,6 +54,11 @@ export default async function VersionPage({ params }: { params: Promise<{ id: st
             )}
           </div>
           <div className="flex gap-2">
+            {editing ? (
+              <Link href={`/cv/versions/${version.id}`} className={ghostButtonClass}>Terminer la modification</Link>
+            ) : (
+              <Link href={`/cv/versions/${version.id}?mode=edit`} className={ghostButtonClass}>Modifier le contenu</Link>
+            )}
             <form action={duplicateVersion.bind(null, version.id)}>
               <button type="submit" className={ghostButtonClass}>Dupliquer</button>
             </form>
@@ -76,9 +92,33 @@ export default async function VersionPage({ params }: { params: Promise<{ id: st
           <LayoutChecks checks={checkLayout(content)} />
         </div>
         <p className="text-xs text-subtle">
-          Le contenu de cette version est figé : il ne change pas si tu modifies ton parcours.
+          Le contenu de cette version est indépendant de ton parcours : le modifier ici ne touche pas ton parcours, et
+          modifier ton parcours ne change pas cette version.
         </p>
       </div>
+
+      {editing && (
+        <div className="print:hidden space-y-5">
+          <section className="bg-panel border border-line rounded-lg p-5 space-y-4">
+            <h3 className="font-medium text-fg">Profil de cette version</h3>
+            <ProfileForm
+              versionId={version.id}
+              profile={{
+                ...content.personal,
+                title: content.title,
+                summary: content.summary,
+                interests: content.interests,
+              }}
+            />
+          </section>
+          {(Object.keys(CONTENT_KEYS) as SectionKind[]).map((kind) => (
+            <section key={kind} className="bg-panel border border-line rounded-lg p-5 space-y-4">
+              <h3 className="font-medium text-fg">{SECTIONS[kind].title}</h3>
+              <SectionEditor kind={kind} items={contentItems(content, kind)} versionId={version.id} />
+            </section>
+          ))}
+        </div>
+      )}
 
       <div className="overflow-x-auto print:overflow-visible">
         <div className="w-fit mx-auto print:w-auto">

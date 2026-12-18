@@ -3,8 +3,9 @@ import { StyleToolbar } from '@/components/cv/StyleToolbar'
 import { PrintButton } from '@/components/cv/PrintButton'
 import { PrintHelp } from '@/components/cv/PrintHelp'
 import { LayoutChecks } from '@/components/cv/LayoutChecks'
-import { inputClass, ghostButtonClass } from '@/components/cv/fields'
-import { createVersion, saveStyle } from '@/app/cv/actions'
+import Link from 'next/link'
+import { ghostButtonClass } from '@/components/cv/fields'
+import { saveStyle } from '@/app/cv/actions'
 import { buildCvContent, getFullProfile } from '@/lib/cv/profile'
 import { checkLayout } from '@/lib/cv/checks'
 
@@ -27,13 +28,13 @@ export default async function ApercuPage() {
           <h3 className="text-sm font-medium text-fg">Vérification avant export</h3>
           <LayoutChecks checks={checkLayout(content)} />
         </div>
-        <form action={createVersion} className="border-t border-line pt-4 flex flex-wrap items-end gap-3">
-          <label className="text-xs font-medium text-muted flex-1 min-w-56">
-            Figer une version de ce CV (copie indépendante, non affectée par tes futures modifications)
-            <input name="name" placeholder="Nom de la version, ex : CV général décembre 2026" className={inputClass} />
-          </label>
-          <button type="submit" className={ghostButtonClass}>Créer la version</button>
-        </form>
+        <div className="border-t border-line pt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted">
+            Crée une version personnalisée : choisis ce qu&apos;elle reprend, puis réécris son contenu sans toucher à ton
+            parcours.
+          </p>
+          <Link href="/cv/versions/new" className={ghostButtonClass}>Créer une version</Link>
+        </div>
       </div>
 
       <div className="overflow-x-auto print:overflow-visible">

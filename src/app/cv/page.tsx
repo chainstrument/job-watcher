@@ -93,10 +93,10 @@ export default async function CvDashboardPage() {
         </Card>
       </div>
 
-      <Card title={`CV personnalisés (${versionCount})`} action={<Link href="/cv/apercu" className="text-sm text-accent hover:underline">+ Nouvelle version</Link>}>
+      <Card title={`CV personnalisés (${versionCount})`} action={<Link href="/cv/versions/new" className="text-sm text-accent hover:underline">+ Nouvelle version</Link>}>
         {versions.length === 0 ? (
           <p className="text-sm text-subtle">
-            Aucune version. Depuis « Aperçu & export », fige une copie de ton CV pour la conserver telle quelle.
+            Aucune version. Crée une version personnalisée de ton CV : tu choisis ce qu&apos;elle reprend de ton parcours, puis tu réécris son contenu librement.
           </p>
         ) : (
           <div className="overflow-x-auto">

@@ -5,9 +5,10 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { prisma } from '@/lib/prisma'
 import { getFullProfile, getProfile, buildCvContent } from '@/lib/cv/profile'
-import { ACCENTS, FONTS, TEMPLATES, fromMonth } from '@/lib/cv/format'
+import { ACCENTS, FONTS, TEMPLATES, fromMonth, toMonth, type CvContent } from '@/lib/cv/format'
 import { SECTIONS, isSectionKind, type SectionKind } from '@/lib/cv/sections'
-import type { CvSkillCategory, CvVersionStatus } from '@/generated/prisma/client'
+import { CONTENT_KEYS, contentList, readContent } from '@/lib/cv/version-content'
+import type { CvSkillCategory, CvVersionStatus, Prisma } from '@/generated/prisma/client'
 
 export type ActionState = { ok: boolean; error?: string; at?: number } | null
 
@@ -51,30 +52,47 @@ const lines = (fd: FormData, name: string) =>
 const tags = (fd: FormData, name: string) =>
   (text(fd, name) ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 
+async function updateContent(versionId: string, change: (content: CvContent) => void) {
+  const version = await prisma.cvVersion.findUniqueOrThrow({ where: { id: versionId }, select: { contentSnapshot: true } })
+  const content = readContent(version.contentSnapshot)
+  change(content)
+  await prisma.cvVersion.update({
+    where: { id: versionId },
+    data: { contentSnapshot: content as unknown as Prisma.InputJsonValue },
+  })
+  done()
+}
+
 export async function saveProfile(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireUser()
+  const data = {
+    fullName: text(fd, 'fullName') ?? '',
+    email: text(fd, 'email'),
+    phone: text(fd, 'phone'),
+    location: text(fd, 'location'),
+    title: text(fd, 'title'),
+    summary: text(fd, 'summary'),
+    interests: tags(fd, 'interests'),
+  }
+
+  const versionId = text(fd, 'versionId')
+  if (versionId) {
+    await updateContent(versionId, (c) => {
+      c.personal = { fullName: data.fullName, email: data.email, phone: data.phone, location: data.location }
+      c.title = data.title
+      c.summary = data.summary
+      c.interests = data.interests
+    })
+    return { ok: true, at: Date.now() }
+  }
+
   const { id } = await getProfile()
-  await prisma.cvProfile.update({
-    where: { id },
-    data: {
-      fullName: text(fd, 'fullName') ?? '',
-      email: text(fd, 'email'),
-      phone: text(fd, 'phone'),
-      location: text(fd, 'location'),
-      title: text(fd, 'title'),
-      summary: text(fd, 'summary'),
-      interests: tags(fd, 'interests'),
-    },
-  })
+  await prisma.cvProfile.update({ where: { id }, data })
   done()
   return { ok: true, at: Date.now() }
 }
 
-export async function saveItem(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireUser()
-  const kind = fd.get('kind')
-  if (!isSectionKind(kind)) return { ok: false, error: 'Section inconnue' }
-
+function parseItem(kind: SectionKind, fd: FormData): { data: Record<string, unknown> } | { error: string } {
   const data: Record<string, unknown> = {}
   for (const field of SECTIONS[kind].fields) {
     switch (field.type) {
@@ -93,11 +111,34 @@ export async function saveItem(_: ActionState, fd: FormData): Promise<ActionStat
       default:
         data[field.name] = text(fd, field.name)
     }
-    if (field.required && !data[field.name]) return { ok: false, error: `« ${field.label} » est obligatoire` }
+    if (field.required && !data[field.name]) return { error: `« ${field.label} » est obligatoire` }
   }
   if (data.isCurrent === true) data.endDate = null
+  if (kind === 'skill' && !data.category) data.category = 'TECHNICAL'
+  return { data }
+}
+
+export async function saveItem(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser()
+  const kind = fd.get('kind')
+  if (!isSectionKind(kind)) return { ok: false, error: 'Section inconnue' }
+  const parsed = parseItem(kind, fd)
+  if ('error' in parsed) return { ok: false, error: parsed.error }
+  const { data } = parsed
 
   const id = text(fd, 'id')
+  const versionId = text(fd, 'versionId')
+  if (versionId) {
+    const item = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v instanceof Date ? toMonth(v) : v]))
+    await updateContent(versionId, (c) => {
+      const list = contentList(c, kind)
+      const index = id === null ? -1 : Number(id)
+      if (index >= 0 && index < list.length) list[index] = item
+      else list.push(item)
+    })
+    return { ok: true, at: Date.now() }
+  }
+
   const db = delegate(kind)
   if (id) {
     await db.update({ where: { id }, data })
@@ -145,6 +186,31 @@ export async function moveItem(kind: SectionKind, id: string, direction: -1 | 1)
   done()
 }
 
+export async function deleteVersionItem(versionId: string, kind: SectionKind, index: number) {
+  await requireUser()
+  await updateContent(versionId, (c) => {
+    contentList(c, kind).splice(index, 1)
+  })
+}
+
+export async function duplicateVersionItem(versionId: string, kind: SectionKind, index: number) {
+  await requireUser()
+  await updateContent(versionId, (c) => {
+    const list = contentList(c, kind)
+    if (list[index]) list.splice(index + 1, 0, structuredClone(list[index]))
+  })
+}
+
+export async function moveVersionItem(versionId: string, kind: SectionKind, index: number, direction: -1 | 1) {
+  await requireUser()
+  await updateContent(versionId, (c) => {
+    const list = contentList(c, kind)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= list.length) return
+    ;[list[index], list[target]] = [list[target], list[index]]
+  })
+}
+
 export async function saveStyle(fd: FormData) {
   await requireUser()
   const templateId = text(fd, 'templateId')
@@ -165,11 +231,21 @@ export async function saveStyle(fd: FormData) {
 export async function createVersion(fd: FormData) {
   await requireUser()
   const profile = await getFullProfile()
+  const selected = (kind: SectionKind) => new Set(fd.getAll(`include-${kind}`).map(String))
+  const keep = <T extends { id: string }>(kind: SectionKind, items: T[]) =>
+    fd.get('selection') ? items.filter((item) => selected(kind).has(item.id)) : items
+
+  const chosen = { ...profile }
+  for (const kind of Object.keys(CONTENT_KEYS) as SectionKind[]) {
+    const key = CONTENT_KEYS[kind]
+    ;(chosen as Record<string, unknown>)[key] = keep(kind, profile[key] as { id: string }[])
+  }
+
   const version = await prisma.cvVersion.create({
     data: {
       name: text(fd, 'name') ?? `CV du ${new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}`,
       profileId: profile.id,
-      contentSnapshot: buildCvContent(profile),
+      contentSnapshot: buildCvContent(chosen),
       templateId: profile.templateId,
       accentColor: profile.accentColor,
       fontFamily: profile.fontFamily,

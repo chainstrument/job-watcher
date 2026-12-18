@@ -25,7 +25,7 @@ const FIELDS: FieldSpec[] = [
   { name: 'interests', label: "Centres d'intérêt (séparés par virgule)", type: 'text', wide: true },
 ]
 
-export function ProfileForm({ profile }: { profile: Profile }) {
+export function ProfileForm({ profile, versionId }: { profile: Profile; versionId?: string }) {
   const [state, action, pending] = useActionState(saveProfile, null)
   const values: Record<string, string> = {
     ...Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, typeof v === 'string' ? v : ''])),
@@ -34,6 +34,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 
   return (
     <form action={action} className="space-y-4">
+      {versionId && <input type="hidden" name="versionId" value={versionId} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {FIELDS.map((f) => <Field key={f.name} spec={f} defaultValue={values[f.name]} prefix="profile" />)}
       </div>
