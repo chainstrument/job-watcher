@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { href: '/', label: 'Offres', icon: <Icon d="M4 7h16M4 12h16M4 17h10" /> },
   { href: '/companies', label: 'Entreprises', icon: <Icon d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18" /> },
   { href: '/la-bonne-boite', label: 'La Bonne Boîte', icon: <Icon d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5" /> },
+  { href: '/applications', label: 'Postulé', icon: <Icon d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" /> },
   { href: '/partners', label: 'Partenaires', icon: <Icon d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /> },
   { href: '/alerts', label: 'Alertes', icon: <Icon d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" /> },
   { href: '/sources', label: 'Sources', icon: <Icon d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 19h.01" /> },
