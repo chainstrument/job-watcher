@@ -1,8 +1,10 @@
 import type { CvContent } from '@/lib/cv/format'
+import { countListItems, experienceMarkdown } from '@/lib/cv/markdown'
 
 export type LayoutCheck = { level: 'warning' | 'info'; message: string }
 
 const LONG_TEXT = 700
+const LONG_EXPERIENCE = 1400
 
 export function checkLayout(content: CvContent): LayoutCheck[] {
   const checks: LayoutCheck[] = []
@@ -16,7 +18,7 @@ export function checkLayout(content: CvContent): LayoutCheck[] {
   for (const e of content.experiences) {
     if (!e.startDate) warn(`« ${e.position} » : date de début manquante.`)
     if (!e.isCurrent && e.startDate && !e.endDate) warn(`« ${e.position} » : date de fin manquante (ou cocher « poste actuel »).`)
-    if ((e.description?.length ?? 0) > LONG_TEXT) warn(`« ${e.position} » : description très longue, risque de déséquilibrer la page.`)
+    if ((experienceMarkdown(e)?.length ?? 0) > LONG_EXPERIENCE) warn(`« ${e.position} » : description très longue, risque de déséquilibrer la page.`)
     if (e.startDate && e.endDate && e.endDate < e.startDate) warn(`« ${e.position} » : la date de fin précède la date de début.`)
   }
   for (const e of content.educations) {
@@ -24,7 +26,7 @@ export function checkLayout(content: CvContent): LayoutCheck[] {
   }
   if ((content.summary?.length ?? 0) > LONG_TEXT) warn("L'accroche dépasse 700 caractères : vise 3 à 4 lignes.")
 
-  const bulletCount = content.experiences.reduce((n, e) => n + e.missions.length + e.achievements.length, 0)
+  const bulletCount = content.experiences.reduce((n, e) => n + countListItems(experienceMarkdown(e)), 0)
   if (content.experiences.length + content.educations.length + bulletCount > 45) {
     checks.push({ level: 'info', message: 'Contenu dense : le CV tiendra probablement sur plus de deux pages.' })
   }

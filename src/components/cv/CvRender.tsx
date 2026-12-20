@@ -1,4 +1,6 @@
 import { FONTS, SKILL_CATEGORIES, formatMonth, formatPeriod, type CvContent, type CvStyle } from '@/lib/cv/format'
+import { CvMarkdown } from '@/components/cv/CvMarkdown'
+import { experienceMarkdown } from '@/lib/cv/markdown'
 
 type Props = { content: CvContent; style: CvStyle }
 
@@ -7,17 +9,6 @@ function Heading({ children, accent }: { children: React.ReactNode; accent: stri
     <h2 className="cv-heading text-[10.5pt] font-semibold uppercase tracking-[0.12em] pb-1 mb-2.5 border-b" style={{ color: accent, borderColor: `${accent}55` }}>
       {children}
     </h2>
-  )
-}
-
-function Bullets({ items }: { items: string[] }) {
-  if (items.length === 0) return null
-  return (
-    <ul className="list-disc pl-4 space-y-0.5 marker:text-neutral-400">
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
-    </ul>
   )
 }
 
@@ -49,14 +40,7 @@ function Experiences({ content, accent }: { content: CvContent; accent: string }
             {(e.company || e.location || e.industry) && (
               <p className="text-neutral-600 italic">{[e.company, e.location, e.industry].filter(Boolean).join(' · ')}</p>
             )}
-            {e.description && <p className="whitespace-pre-line">{e.description}</p>}
-            <Bullets items={e.missions} />
-            {e.achievements.length > 0 && (
-              <div>
-                <p className="font-medium text-neutral-800">Réalisations</p>
-                <Bullets items={e.achievements} />
-              </div>
-            )}
+            <CvMarkdown source={experienceMarkdown(e)} />
             {e.skills.length > 0 && <p className="text-[9pt] text-neutral-500">Compétences : {e.skills.join(', ')}</p>}
           </article>
         ))}

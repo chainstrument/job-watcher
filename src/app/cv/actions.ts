@@ -8,6 +8,7 @@ import { getFullProfile, getProfile, buildCvContent } from '@/lib/cv/profile'
 import { ACCENTS, FONTS, TEMPLATES, fromMonth, toMonth, type CvContent } from '@/lib/cv/format'
 import { SECTIONS, isSectionKind, type SectionKind } from '@/lib/cv/sections'
 import { CONTENT_KEYS, contentList, readContent } from '@/lib/cv/version-content'
+import { experienceMarkdown } from '@/lib/cv/markdown'
 import type { CvSkillCategory, CvVersionStatus, Prisma } from '@/generated/prisma/client'
 
 export type ActionState = { ok: boolean; error?: string; at?: number } | null
@@ -115,7 +116,7 @@ function parseItem(kind: SectionKind, fd: FormData): { data: Record<string, unkn
   }
   if (data.isCurrent === true) data.endDate = null
   if (kind === 'skill' && !data.category) data.category = 'TECHNICAL'
-  return { data }
+  return { data: { ...data, ...SECTIONS[kind].clear } }
 }
 
 export async function saveItem(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -386,8 +387,7 @@ export async function applyImport(documentId: string, fd: FormData) {
     startDate: e.startDate,
     endDate: e.endDate,
     isCurrent: e.isCurrent,
-    description: e.description,
-    missions: e.bullets,
+    description: experienceMarkdown({ description: e.description, missions: e.bullets }),
     order: nextOrder(profile.experiences) + i,
   }))
 

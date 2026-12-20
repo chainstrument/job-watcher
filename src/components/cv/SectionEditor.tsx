@@ -16,6 +16,7 @@ function toFieldValue(value: unknown, type: string): string | boolean {
 function ItemForm({ kind, item, versionId, onClose }: { kind: SectionKind; item?: SectionItem; versionId?: string; onClose: () => void }) {
   const [state, action, pending] = useActionState(saveItem, null)
   const spec = SECTIONS[kind]
+  const values = item && spec.prepare ? spec.prepare(item) : item
 
   useEffect(() => {
     if (state?.ok) onClose()
@@ -28,7 +29,7 @@ function ItemForm({ kind, item, versionId, onClose }: { kind: SectionKind; item?
       {item && <input type="hidden" name="id" value={item.id} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {spec.fields.map((f) => (
-          <Field key={f.name} spec={f} defaultValue={item ? toFieldValue(item[f.name], f.type) : f.type === 'select' && f.required ? f.options?.[0]?.value : undefined} prefix={`${kind}-${item?.id ?? 'new'}`} />
+          <Field key={f.name} spec={f} defaultValue={values ? toFieldValue(values[f.name], f.type) : f.type === 'select' && f.required ? f.options?.[0]?.value : undefined} prefix={`${kind}-${item?.id ?? 'new'}`} />
         ))}
       </div>
       {state?.error && <p className="text-xs text-red-300">{state.error}</p>}

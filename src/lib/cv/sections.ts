@@ -1,6 +1,7 @@
 import { SKILL_CATEGORIES, formatPeriod, toMonth } from '@/lib/cv/format'
+import { experienceMarkdown } from '@/lib/cv/markdown'
 
-export type FieldType = 'text' | 'textarea' | 'month' | 'lines' | 'tags' | 'checkbox' | 'select' | 'url'
+export type FieldType = 'text' | 'textarea' | 'markdown' | 'month' | 'lines' | 'tags' | 'checkbox' | 'select' | 'url'
 
 export type FieldSpec = {
   name: string
@@ -21,6 +22,8 @@ type SectionSpec = {
   addLabel: string
   fields: FieldSpec[]
   summary: (item: SectionItem) => { title: string; subtitle?: string }
+  prepare?: (item: SectionItem) => SectionItem
+  clear?: Record<string, unknown>
 }
 
 const LANGUAGE_LEVELS = ['Langue maternelle', 'C2', 'C1', 'B2', 'B1', 'A2', 'A1'].map((v) => ({ value: v, label: v }))
@@ -41,11 +44,17 @@ export const SECTIONS: Record<SectionKind, SectionSpec> = {
       { name: 'startDate', label: 'Début', type: 'month' },
       { name: 'endDate', label: 'Fin', type: 'month' },
       { name: 'isCurrent', label: 'Poste actuellement occupé', type: 'checkbox', wide: true },
-      { name: 'description', label: 'Description générale', type: 'textarea', wide: true },
-      { name: 'missions', label: 'Missions et responsabilités (une par ligne)', type: 'lines', wide: true },
-      { name: 'achievements', label: 'Réalisations (une par ligne)', type: 'lines', wide: true },
+      {
+        name: 'description',
+        label: 'Détail du poste',
+        type: 'markdown',
+        wide: true,
+        placeholder: 'Contexte du poste…\n\n### Missions\n- Conception de…\n  - détail imbriqué\n\n### Réalisations\n- **Résultat chiffré**…',
+      },
       { name: 'skills', label: 'Compétences mobilisées (séparées par virgule)', type: 'tags', wide: true },
     ],
+    prepare: (i) => ({ ...i, description: experienceMarkdown(i as Parameters<typeof experienceMarkdown>[0]) }),
+    clear: { missions: [], achievements: [] },
     summary: (i) => ({
       title: str(i.position),
       subtitle: join(i.company, formatPeriod(month(i.startDate), month(i.endDate), i.isCurrent === true)),
