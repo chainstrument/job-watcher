@@ -7,6 +7,7 @@ const TABS = [
   { href: '/cv', label: 'Tableau de bord' },
   { href: '/cv/parcours', label: 'Mon parcours' },
   { href: '/cv/apercu', label: 'Aperçu & export' },
+  { href: '/cv/lettres', label: 'Lettres' },
   { href: '/cv/import', label: 'Importer' },
 ]
 

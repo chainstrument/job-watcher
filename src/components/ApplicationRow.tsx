@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import type { Application } from '@/generated/prisma/client'
 import { deleteApplication } from '@/app/applications/actions'
@@ -48,6 +49,9 @@ export function ApplicationRow({ application, followUpDue }: { application: Appl
         {application.note && <p className="text-sm text-muted whitespace-pre-line">{application.note}</p>}
       </div>
       <div className="flex items-center gap-3 shrink-0 text-xs">
+        <Link href={`/cv/lettres/new?applicationId=${application.id}`} className="text-muted hover:text-fg">
+          Lettre
+        </Link>
         <button type="button" onClick={() => setEditing(true)} className="text-muted hover:text-fg cursor-pointer">
           Modifier
         </button>

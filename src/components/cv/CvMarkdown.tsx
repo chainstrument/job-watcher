@@ -23,10 +23,10 @@ const COMPONENTS: Components = {
   h6: Subheading,
 }
 
-export function CvMarkdown({ source }: { source: string | null }) {
+export function CvMarkdown({ source, className = 'space-y-1' }: { source: string | null; className?: string }) {
   if (!source?.trim()) return null
   return (
-    <div className="cv-markdown space-y-1">
+    <div className={`cv-markdown ${className}`}>
       <Markdown remarkPlugins={[remarkBreaks]} allowedElements={ALLOWED} unwrapDisallowed skipHtml components={COMPONENTS}>
         {source}
       </Markdown>

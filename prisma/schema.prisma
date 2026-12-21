@@ -50,6 +50,7 @@ model Job {
   userStatus   UserJobStatus?
   cvVersions   CvVersion[]
   cvAnalyses   CvAnalysis[]
+  coverLetters CoverLetter[]
   createdAt    DateTime       @default(now())
 
   @@unique([externalId, sourceId])
@@ -149,6 +150,7 @@ model CvProfile {
   links          CvLink[]
   documents      CvDocument[]
   versions       CvVersion[]
+  coverLetters   CoverLetter[]
 }
 
 model CvExperience {
@@ -268,6 +270,7 @@ model CvVersion {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   analyses        CvAnalysis[]
+  coverLetters    CoverLetter[]
 }
 
 model CvAnalysis {
@@ -326,16 +329,41 @@ enum ApplicationStatus {
 }
 
 model Application {
-  id         String            @id @default(cuid())
-  company    String
-  position   String
-  appliedAt  DateTime          @db.Date
-  status     ApplicationStatus @default(APPLIED)
-  offerUrl   String?
-  location   String?
-  contact    String?
-  followUpAt DateTime?         @db.Date
-  note       String?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id           String            @id @default(cuid())
+  company      String
+  position     String
+  appliedAt    DateTime          @db.Date
+  status       ApplicationStatus @default(APPLIED)
+  offerUrl     String?
+  location     String?
+  contact      String?
+  followUpAt   DateTime?         @db.Date
+  note         String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  coverLetters CoverLetter[]
+}
+
+model CoverLetter {
+  id               String       @id @default(cuid())
+  profileId        String
+  profile          CvProfile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title            String
+  isTemplate       Boolean      @default(false)
+  company          String?
+  position         String?
+  recipientName    String?
+  recipientAddress String?
+  subject          String?
+  body             String       @default("")
+  place            String?
+  letterDate       DateTime?    @db.Date
+  jobId            String?
+  job              Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  applicationId    String?
+  application      Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  cvVersionId      String?
+  cvVersion        CvVersion?   @relation(fields: [cvVersionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 }
