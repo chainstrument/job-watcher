@@ -10,7 +10,7 @@
 - **React 19** — `useActionState` disponible nativement
 - **TypeScript** strict
 - **Prisma 7** — breaking changes importants :
-  - Requiert un driver adapter (`PrismaPg` de `@prisma/adapter-pg`)
+  - Requiert un driver adapter : `PrismaNeon` de `@prisma/adapter-neon` (WebSocket sur le port 443, avec `ws`), version alignée sur `prisma`
   - Client généré dans `src/generated/prisma/client` (pas d'`index.ts` — importer depuis le chemin complet)
   - Config dans `prisma.config.ts` à la racine (pas dans `next.config`)
   - `new PrismaClient()` sans argument est invalide — toujours passer `{ adapter }`
@@ -70,7 +70,7 @@ src/
   components/             # Composants React
   generated/prisma/       # Client Prisma généré (gitignored)
   lib/
-    prisma.ts             # Singleton Prisma avec PrismaPg adapter
+    prisma.ts             # Singleton Prisma avec PrismaNeon adapter
     match-alert.ts        # Matching offres/alertes (pure function)
     send-alert-email.ts   # Envoi email Resend (lazy init)
     content-hash.ts       # SHA-1 pour déduplication cross-sources
@@ -84,4 +84,5 @@ src/
 - **`/src/generated/`** est gitignored — le client est regénéré au déploiement via postinstall
 - Le **cron cron-job.org** doit envoyer en **POST** (pas GET) et inclure l'en-tête `X-Cron-Secret`
 - Les erreurs silencieuses dans les Promises (`.catch(console.error)`) masquent les problèmes — préférer propager dans un tableau `errors[]`
+- **Port 5432 bloqué sur certains réseaux** : l'app passe par le port 443 (PrismaNeon), mais `prisma migrate` utilise toujours le 5432 → appliquer les migrations depuis un réseau qui l'autorise
 - **NextAuth callback URL** sur GitHub OAuth App : `https://job-watcher-rho.vercel.app/api/auth/callback/github`
