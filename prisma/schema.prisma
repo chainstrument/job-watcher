@@ -342,6 +342,32 @@ model Application {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
   coverLetters CoverLetter[]
+  target       CompanyTarget?
+}
+
+enum TargetPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model CompanyTarget {
+  id             String         @id @default(cuid())
+  name           String
+  normalizedName String         @unique
+  website        String?
+  location       String?
+  position       String?
+  contact        String?
+  offerUrl       String?
+  note           String?
+  tags           String[]
+  priority       TargetPriority @default(MEDIUM)
+  targetDate     DateTime?      @db.Date
+  applicationId  String?        @unique
+  application    Application?   @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
 
 model CoverLetter {

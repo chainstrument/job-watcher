@@ -1,8 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import type { Application } from '@/generated/prisma/client'
-import { saveApplication, type ApplicationFormState } from '@/app/applications/actions'
+import { useActionState, useEffect, useState } from 'react'
+import type { Application, CompanyTarget } from '@/generated/prisma/client'
+import { saveApplication } from '@/app/applications/actions'
 import { APPLICATION_STATUSES, toDateInput } from '@/lib/application'
 
 const inputClass =
@@ -10,12 +10,16 @@ const inputClass =
 
 const buttonClass = 'bg-accent-strong text-white text-sm px-4 py-2 rounded-md hover:bg-accent disabled:opacity-40 transition-colors cursor-pointer'
 
-export function ApplicationForm({ application, onDone }: { application?: Application; onDone: () => void }) {
-  const [state, action, pending] = useActionState(async (prev: ApplicationFormState, fd: FormData) => {
-    const result = await saveApplication(prev, fd)
-    if (result?.ok) onDone()
-    return result
-  }, null)
+type Props = { application?: Application; target?: CompanyTarget; onDone: () => void }
+
+export function ApplicationForm({ application, target, onDone }: Props) {
+  const initial = application ?? target
+  const [state, action, pending] = useActionState(saveApplication, null)
+
+  // Closing inside the action would unmount the form before the revalidated list is applied, leaving it stale.
+  useEffect(() => {
+    if (state?.ok) onDone()
+  }, [state, onDone])
 
   return (
     <form action={action} className="bg-panel border border-line rounded-lg p-5 space-y-4">
@@ -23,14 +27,15 @@ export function ApplicationForm({ application, onDone }: { application?: Applica
         {application ? `Modifier la candidature chez ${application.company}` : 'Nouvelle candidature'}
       </h3>
       {application && <input type="hidden" name="id" value={application.id} />}
+      {target && <input type="hidden" name="targetId" value={target.id} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs font-medium text-muted">
           Entreprise *
-          <input name="company" required autoFocus defaultValue={application?.company} placeholder="ex : Acme" className={inputClass} />
+          <input name="company" required autoFocus defaultValue={application?.company ?? target?.name} placeholder="ex : Acme" className={inputClass} />
         </label>
         <label className="text-xs font-medium text-muted">
           Poste *
-          <input name="position" required defaultValue={application?.position} placeholder="ex : Développeur full-stack" className={inputClass} />
+          <input name="position" required defaultValue={initial?.position ?? ''} placeholder="ex : Développeur full-stack" className={inputClass} />
         </label>
         <label className="text-xs font-medium text-muted">
           Date de candidature *
@@ -54,7 +59,7 @@ export function ApplicationForm({ application, onDone }: { application?: Applica
         </label>
         <label className="text-xs font-medium text-muted">
           Localisation
-          <input name="location" defaultValue={application?.location ?? ''} placeholder="ex : Lille, télétravail" className={inputClass} />
+          <input name="location" defaultValue={initial?.location ?? ''} placeholder="ex : Lille, télétravail" className={inputClass} />
         </label>
         <label className="text-xs font-medium text-muted">
           Relancer le
@@ -62,18 +67,18 @@ export function ApplicationForm({ application, onDone }: { application?: Applica
         </label>
         <label className="text-xs font-medium text-muted sm:col-span-2">
           Lien de l&apos;offre
-          <input name="offerUrl" defaultValue={application?.offerUrl ?? ''} placeholder="https://…" className={inputClass} />
+          <input name="offerUrl" defaultValue={initial?.offerUrl ?? ''} placeholder="https://…" className={inputClass} />
         </label>
         <label className="text-xs font-medium text-muted sm:col-span-2">
           Contact
-          <input name="contact" defaultValue={application?.contact ?? ''} placeholder="ex : Marie Dupont, RH — marie@acme.fr" className={inputClass} />
+          <input name="contact" defaultValue={initial?.contact ?? ''} placeholder="ex : Marie Dupont, RH — marie@acme.fr" className={inputClass} />
         </label>
         <label className="text-xs font-medium text-muted sm:col-span-2">
           Notes
           <textarea
             name="note"
             rows={3}
-            defaultValue={application?.note ?? ''}
+            defaultValue={initial?.note ?? ''}
             placeholder="Détails du poste, salaire, étapes, impressions…"
             className={`${inputClass} resize-y`}
           />

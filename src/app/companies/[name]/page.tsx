@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { JobCard } from '@/components/JobCard'
 import { normalizeCompanyName } from '@/lib/company'
+import { parisDistrictTag, targetHref } from '@/lib/target'
 import { IT_ROMES } from '@/lib/la-bonne-boite'
 import { daysAgo } from '@/lib/time-ago'
 import { deleteManualCompany } from '@/app/companies/actions'
@@ -52,6 +53,17 @@ export default async function CompanyPage({ params }: { params: Promise<{ name: 
         <div className="flex items-center gap-3 mt-3">
           <h1 className="text-2xl font-semibold">{name}</h1>
           {manual && <span className="text-xs bg-accent-strong/20 text-accent px-2 py-0.5 rounded">Ajout manuel</span>}
+          <Link
+            href={targetHref({
+              name,
+              website: manual?.website,
+              location: manual?.location ?? locations[0] ?? establishments[0]?.city,
+              tags: parisDistrictTag(establishments[0]?.postcode),
+            })}
+            className="text-xs px-2.5 py-1 rounded-md border whitespace-nowrap transition-colors border-line text-muted hover:text-fg hover:border-line-strong"
+          >
+            + À postuler
+          </Link>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted mt-2">
           <span>

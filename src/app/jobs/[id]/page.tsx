@@ -5,6 +5,7 @@ import { StatusButtons } from '@/components/StatusButtons'
 import { NoteEditor } from '@/components/NoteEditor'
 import { BackLink } from '@/components/BackLink'
 import { companyHref } from '@/lib/company'
+import { targetHref } from '@/lib/target'
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -87,6 +88,14 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         >
           Voir l&apos;offre →
         </a>
+        {job.company && (
+          <Link
+            href={targetHref({ name: job.company, position: job.title, location: job.location, offerUrl: job.url })}
+            className="inline-block ml-2 border border-line text-sm px-4 py-2 rounded-md text-muted hover:text-fg hover:border-line-strong"
+          >
+            + À postuler
+          </Link>
+        )}
 
         <hr className="border-line" />
 

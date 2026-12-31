@@ -37,8 +37,12 @@ export async function saveApplication(_: ApplicationFormState, fd: FormData): Pr
 
   const id = text(fd, 'id')
   if (id) await prisma.application.update({ where: { id }, data })
-  else await prisma.application.create({ data })
+  else {
+    const targetId = text(fd, 'targetId')
+    await prisma.application.create({ data: { ...data, ...(targetId && { target: { connect: { id: targetId } } }) } })
+  }
   revalidatePath('/applications')
+  revalidatePath('/targets')
   return { ok: true }
 }
 
@@ -47,4 +51,5 @@ export async function deleteApplication(id: string) {
   if (!session?.user) throw new Error('Non autorisé')
   await prisma.application.delete({ where: { id } })
   revalidatePath('/applications')
+  revalidatePath('/targets')
 }

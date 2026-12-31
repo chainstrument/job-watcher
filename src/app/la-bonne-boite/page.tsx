@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { IT_ROMES, syncCompanies } from '@/lib/la-bonne-boite'
 import { companyHref, normalizeCompanyName } from '@/lib/company'
+import { parisDistrictTag, targetHref } from '@/lib/target'
 import type { Prisma } from '@/generated/prisma/client'
 
 export const dynamic = 'force-dynamic'
@@ -247,21 +248,29 @@ export default async function LaBonneBoitePage({ searchParams }: { searchParams:
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <form action={toggleMark}>
-                        <input type="hidden" name="siret" value={c.siret} />
-                        <input type="hidden" name="marked" value={c.markedAt ? '1' : '0'} />
-                        <button
-                          type="submit"
-                          title={c.markedAt ? 'Retirer la marque' : 'Marquer cette entreprise'}
-                          className={`text-xs px-2.5 py-1 rounded-md border whitespace-nowrap transition-colors cursor-pointer ${
-                            c.markedAt
-                              ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
-                              : 'border-line text-muted hover:text-fg hover:border-line-strong'
-                          }`}
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          href={targetHref({ name: c.name, location: `${c.city} (${c.postcode})`, tags: parisDistrictTag(c.postcode) })}
+                          className="text-xs px-2.5 py-1 rounded-md border whitespace-nowrap transition-colors border-line text-muted hover:text-fg hover:border-line-strong"
                         >
-                          {c.markedAt ? '★ Marquée' : '☆ Marquer'}
-                        </button>
-                      </form>
+                          + À postuler
+                        </Link>
+                        <form action={toggleMark}>
+                          <input type="hidden" name="siret" value={c.siret} />
+                          <input type="hidden" name="marked" value={c.markedAt ? '1' : '0'} />
+                          <button
+                            type="submit"
+                            title={c.markedAt ? 'Retirer la marque' : 'Marquer cette entreprise'}
+                            className={`text-xs px-2.5 py-1 rounded-md border whitespace-nowrap transition-colors cursor-pointer ${
+                              c.markedAt
+                                ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 hover:bg-amber-400/25'
+                                : 'border-line text-muted hover:text-fg hover:border-line-strong'
+                            }`}
+                          >
+                            {c.markedAt ? '★ Marquée' : '☆ Marquer'}
+                          </button>
+                        </form>
+                      </div>
                     </td>
                   </tr>
                 )
